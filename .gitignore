@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Private credentials - NEVER commit these
+.env
+.streamlit/secrets.toml
+
+# Local user data and uploads
+aegis_sentinel.db
+aegis_sentinel.db-*
+aegis_uploads/
