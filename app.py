@@ -32,51 +32,43 @@ def aegis_escape(value):
         .replace("'", "&#39;")
     )
 
-
 def aegis_table(data, **kwargs):
-    if data is None:
-        st.info("No records available.")
-        return
-
-    if isinstance(data, dict):
-        data = [data]
-    else:
-        data = list(data)
-
     if not data:
-        st.info("No records available.")
+        st.info("No data available.")
         return
 
-    records = [
-        dict(item) if hasattr(item, "keys") else {"Value": item}
-        for item in data
-    ]
+    if hasattr(data, "to_dict"):
+        data = data.to_dict("records")
 
-    columns = []
-    for record in records:
-        for key in record:
-            if key not in columns:
-                columns.append(key)
+    if not isinstance(data, list):
+        st.write(data)
+        return
 
-    headers = "".join(
-        f"<th>{aegis_escape(col)}</th>" for col in columns
-    )
-
+    headers = ""
     body = ""
-    for record in records:
-        cells = "".join(
-            f"<td>{aegis_escape(record.get(col, ''))}</td>"
-            for col in columns
+
+    if data:
+        headers = "".join(
+            f"<th>{aegis_escape(key)}</th>" for key in data[0].keys()
         )
-        body += f"<tr>{cells}</tr>"
+
+        for row in data:
+            cells = "".join(
+                f"<td>{aegis_escape(value)}</td>"
+                for value in row.values()
+            )
+            body += f"<tr>{cells}</tr>"
 
     st.markdown(
         f"""
         <div style="overflow-x:auto;width:100%">
         <table style="width:100%;border-collapse:collapse;font-size:14px">
-        <thead><tr style="background:#25344a;color:white">{headers}</tr></thead>
+        <thead>
+        <tr style="background:#25344a;color:white">{headers}</tr>
+        </thead>
         <tbody>{body}</tbody>
-        </table></div>
+        </table>
+        </div>
         <style>
         table th, table td {{
             padding:10px;
@@ -90,6 +82,11 @@ def aegis_table(data, **kwargs):
         """,
         unsafe_allow_html=True
     )
+
+
+
+
+
 
 
 def aegis_bar_chart(data, **kwargs):
@@ -118,7 +115,7 @@ def aegis_bar_chart(data, **kwargs):
             <strong>{aegis_escape(value)}</strong>
           </div>
           <div style="background:#354052;height:13px;border-radius:8px;overflow:hidden">
-            <div style="background:#2694d8;height:13px;width:{width}%;border-radius:8px"></div>
+            <div style="background:linear-gradient(90deg,#F97316,#FDBA3B);height:13px;width:{width}%;border-radius:8px;box-shadow:0 0 10px rgba(249,115,22,.25)"></div>
           </div>
         </div>
         """
@@ -135,19 +132,142 @@ st.bar_chart = aegis_bar_chart
 
 # ------------------------------------------------------------------ CSS
 st.markdown("""<style>
-.stApp{background:#E9EEF4}
-h1,h2,h3{color:#0B1B2E;letter-spacing:-.02em}
-section[data-testid="stSidebar"]{background:#0B1B2E}
+/* Aegis Sentinel visual refresh: styling only; application logic is unchanged. */
+:root {
+  --aegis-bg: #071426;
+  --aegis-panel: #10243b;
+  --aegis-panel-2: #142b45;
+  --aegis-border: rgba(148, 163, 184, .20);
+  --aegis-text: #edf4fc;
+  --aegis-muted: #a9bad0;
+  --aegis-orange: #f97316;
+  --aegis-gold: #fbbf24;
+}
+.stApp {
+  background: radial-gradient(ellipse at 85% 0%, #17324e 0%, transparent 38%),
+              linear-gradient(145deg, #071426 0%, #0a1a2d 55%, #0b2036 100%);
+  color: var(--aegis-text);
+}
+[data-testid="stAppViewContainer"] { background: transparent; }
+[data-testid="stHeader"] { background: rgba(7,20,38,.82); }
+.main .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 1500px; }
+h1, h2, h3, h4, p, li, label, [data-testid="stMarkdownContainer"] { color: var(--aegis-text); }
+h1, h2, h3 { letter-spacing: -.025em; }
+small, .stCaption, [data-testid="stCaptionContainer"] { color: var(--aegis-muted) !important; }
+a { color: #fd9a45 !important; }
+
+/* Navigation */
+section[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #081629 0%, #0d2036 100%);
+  border-right: 1px solid rgba(249,115,22,.25);
+}
 section[data-testid="stSidebar"] label *,
 section[data-testid="stSidebar"] .stMarkdown *,
-section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] *{color:#E6EEF7!important}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * { color: #e6eef7 !important; }
+section[data-testid="stSidebar"] [data-testid="stRadio"] label { padding: 5px 8px; border-radius: 8px; }
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background: rgba(249,115,22,.13); }
+section[data-testid="stSidebar"] button { border-color: rgba(249,115,22,.35) !important; }
 section[data-testid="stSidebar"] button *,
 section[data-testid="stSidebar"] [data-testid="stAlert"] *,
-section[data-testid="stSidebar"] input{color:#0B1B2E!important}
-.banner{background:linear-gradient(100deg,#0B1B2E,#16314F);color:#fff;padding:20px 26px;border-radius:16px;margin-bottom:16px}
-.banner h1{color:#fff;margin:0;font-size:30px}
-.banner p{color:#9FB6CF;margin:4px 0 0}
-.note{background:#FFF4D6;border-left:4px solid #E89A00;padding:10px 14px;border-radius:8px;font-size:13px;color:#4A3500}
+section[data-testid="stSidebar"] input { color: #10243b !important; }
+
+/* Reply-language dropdown: light control with dark selected text for clear contrast. */
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+  background: #f8fafc !important;
+  background-color: #f8fafc !important;
+  border: 1px solid #f97316 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] span,
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] input,
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] div,
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] svg {
+  color: #10243b !important;
+  fill: #10243b !important;
+  -webkit-text-fill-color: #10243b !important;
+}
+/* Keep the opened language choices readable too. */
+div[role="listbox"], div[role="listbox"] div[role="option"] {
+  color: #10243b !important;
+  background-color: #ffffff !important;
+}
+div[role="listbox"] div[role="option"] * {
+  color: #10243b !important;
+  -webkit-text-fill-color: #10243b !important;
+}
+div[role="listbox"] div[role="option"]:hover {
+  background-color: #ffedd5 !important;
+  color: #10243b !important;
+}
+
+/* Fire-service photographic banner. Unsplash image is used as a remote decorative asset. */
+.banner {
+  background-image:
+    linear-gradient(100deg, rgba(5,17,32,.97) 0%, rgba(7,25,44,.88) 48%, rgba(9,29,48,.42) 100%),
+    url('https://images.unsplash.com/photo-1660323671848-928629deddca?auto=format&fit=crop&w=1800&q=85');
+  background-position: center 48%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: #fff;
+  padding: 25px 28px;
+  border: 1px solid rgba(251,146,60,.30);
+  border-left: 4px solid var(--aegis-orange);
+  border-radius: 17px;
+  margin-bottom: 20px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.22);
+}
+.banner h1 { color: #fff !important; margin: 0; font-size: clamp(25px, 3vw, 34px); font-weight: 750; }
+.banner p { color: #d8e4f2 !important; margin: 6px 0 0; max-width: 760px; }
+.note { background: #3a2a18; border-left: 4px solid var(--aegis-gold); padding: 10px 14px; border-radius: 8px; font-size: 13px; color: #ffedc2; }
+
+/* Metric cards and content surfaces */
+[data-testid="stMetric"] {
+  background: linear-gradient(145deg, #132b45, #0e2036);
+  border: 1px solid var(--aegis-border);
+  border-top: 2px solid rgba(249,115,22,.75);
+  border-radius: 13px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 22px rgba(0,0,0,.14);
+}
+[data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * { color: #b8c8da !important; }
+[data-testid="stMetricValue"] { color: #fff !important; }
+div[data-testid="stExpander"] { background: rgba(16,36,59,.82); border: 1px solid var(--aegis-border); border-radius: 12px; }
+[data-testid="stForm"] { background: rgba(16,36,59,.72); border: 1px solid var(--aegis-border); border-radius: 14px; padding: 16px; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 8px; }
+[data-testid="stTabs"] button[role="tab"] { color: #cbd8e7; border-radius: 8px 8px 0 0; }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: #ffad65; border-bottom: 3px solid var(--aegis-orange); }
+
+/* Inputs */
+input, textarea, [data-baseweb="select"] > div {
+  background-color: #10243b !important;
+  color: #f2f6fb !important;
+  border-color: #40546b !important;
+}
+[data-testid="stFileUploader"] section { background: #10243b; border: 1px dashed #f97316; border-radius: 12px; }
+[data-testid="stFileUploader"] * { color: #eaf1fa !important; }
+
+/* Buttons */
+div.stButton > button, div.stFormSubmitButton > button, [data-testid="stDownloadButton"] button {
+  background: linear-gradient(100deg, #ea580c, #f97316) !important;
+  color: #fff !important;
+  border: 1px solid #fb923c !important;
+  border-radius: 9px !important;
+  font-weight: 650 !important;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+div.stButton > button:hover, div.stFormSubmitButton > button:hover, [data-testid="stDownloadButton"] button:hover {
+  box-shadow: 0 6px 18px rgba(249,115,22,.28);
+  transform: translateY(-1px);
+}
+button[kind="secondary"] { background: #18324d !important; }
+
+/* Tables, charts and progress indicators */
+[data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid var(--aegis-border); border-radius: 10px; overflow: hidden; }
+table th { background: #1a3552 !important; color: #fff !important; }
+table td { color: #e7eef7 !important; }
+div[data-testid="stProgress"] > div > div > div { background: linear-gradient(90deg,#f97316,#fbbf24) !important; }
+[role="progressbar"] > div { background: linear-gradient(90deg,#f97316,#fbbf24) !important; }
+[data-testid="stAlert"] { border-radius: 10px; }
+hr { border-color: rgba(148,163,184,.20) !important; }
 </style>""", unsafe_allow_html=True)
          
 
@@ -397,30 +517,40 @@ def context():
     return json.dumps(dict(role=S.role, today=str(dt.date.today()), applications=apps, inspectors=INSP, stage_wait_days=STAGES, renewals=ren, audit=counts()))
 
 
+
 def local_answer(q):
     """Built-in answers so the assistant never fails, even with no AI key or no quota."""
     l = q.lower()
     m = re.search(r"(\d{4})", l)
     cid = next((c for c in CASES if m and m.group(1) in c["id"]), None)
+
     if cid:
         return f"{cid['id']} ({cid['name']}): {cid['days']} days left, band {band(cid)}, score {score(cid)}/100. Reasons: " + "; ".join(d[0] for d in drivers(cid)) + ". A human officer must decide next steps."
+
     if any(w in l for w in ("urgent", "critical", "first", "priority", "risk", "at risk")):
         top = sorted(CASES, key=lambda c: (c["days"], -score(c)))[:3]
         return "Handle these first: " + "; ".join(f"{c['id']} {c['name']} ({c['days']} days, score {score(c)})" for c in top) + "."
+
     if any(w in l for w in ("pending", "missing", "document")):
         return "Missing documents: " + "; ".join(f"{c['id']}: {c['missing']}" for c in CASES if c["missing"]) + "."
+
     if "inspect" in l:
         return "Inspector workload: " + "; ".join(f"{i['name']} ({i['zone']}) {i['active']} active" for i in INSP) + ". Use the Inspection Planner for a suggested assignment."
+
     if any(w in l for w in ("bottleneck", "delay", "queue", "slow", "wait")):
         w = max(STAGES, key=STAGES.get)
         return f"Longest wait is {w} at {STAGES[w]} days. Inspection also waits long ({STAGES['Inspection']} days)."
+
     if any(w in l for w in ("renew", "expir")):
         return "Renewals: " + "; ".join(f"{b} in {d} days ({renew_status(d)})" for b, _, d in RENEW) + "."
+
     if any(w in l for w in ("audit", "override", "log", "accountab")):
         return "Audit counters: " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in counts().items()) + "."
+
     if any(w in l for w in ("remind", "draft", "message", "notice")):
         c = max(CASES, key=score)
         return f"Draft: Your Fire NOC application {c['id']} has pending documents. Please submit the required evidence before the deadline. Fire Department. (An officer must review before sending.)"
+
     return "AI is not connected, so I can only answer from the built-in demo data. Ask about urgent cases, missing documents, inspectors, bottlenecks, renewals, or the audit log. Configure GEMINI_API_KEY privately to enable open questions."
 
 
@@ -429,34 +559,82 @@ def banner(title, sub):
 
 
 # ------------------------------------------------------------------ pages
-def p_board():
-    banner("Today’s Fuse Board", "Every application is a burning fuse. Shortest fuse first, with the reasons shown.")
-    k = st.columns(4)
-    k[0].metric("Active applications", 128, help="Synthetic demo figure")
-    k[1].metric("Critical (3 days or less)", sum(band(c) == "Critical" for c in CASES))
-    k[2].metric("Missing documents (demo)", 17)
-    k[3].metric("SLA compliance (demo)", "86%")
-    f1, f2 = st.columns(2)
-    flt = f1.selectbox("Risk filter", ["All", "Critical", "Watch", "On track"], key="flt")
-    q = f2.text_input("Search by ID, name or zone", key="srch").lower()
-    rows = [dict(Application=c["id"], Building=c["name"], Zone=c["zone"], DaysLeft=c["days"], FuseBurnt=max(5, min(100, 100 - c["days"] * 4)), Risk=band(c),
-                 Score=score(c), DelayEstimate=f"{delay(c)}% (illustrative)") for c in sorted(CASES, key=lambda c: c["days"])
-            if (flt == "All" or band(c) == flt) and q in (c["id"] + c["name"] + c["zone"]).lower()]
-    if rows:
-        aegis_table(rows, hide_index=True, column_config={"FuseBurnt": st.column_config.ProgressColumn("Fuse burnt", min_value=0, max_value=100, format="%d%%")})
-    else:
-        st.info("No matching applications.")
-    c = case_by_id(st.selectbox("Why is this case urgent?", [x["id"] for x in CASES], key="board_case"))
-    st.subheader(f"{c['id']} · {c['name']}")
-    for lab, pts in drivers(c): st.write(f"• {lab}  **+{pts}**")
-    st.caption("A transparent triage score, not a legal finding and not an approval or rejection.")
-    st.markdown("**7–3–1 day auto-nudges**")
-    n = st.columns(3)
-    n[0].info("7 days: applicant reminder"); n[1].warning("3 days: applicant + officer"); n[2].error("1 day: station chief")
-    if st.button("Simulate next reminder", key="nudge"):
-        log("Officer · Station 04", "human", f"Reminder simulated · {c['id']} · nothing sent")
-        st.success("Simulation only. No SMS or WhatsApp was sent.")
 
+def demo_application_rows():
+    """Present the six seeded demo cases in the same display shape as applications."""
+    rows = []
+    for c in CASES:
+        stage_index = max(0, min(int(c["stage"]), len(STAGE_NAMES) - 1))
+        rows.append({
+            "Reference": c["id"],
+            "Applicant": "Demo applicant",
+            "Building": c["name"],
+            "Type": c["type"],
+            "Zone": c["zone"],
+            "Status": STAGE_NAMES[stage_index],
+            "Days left": c["days"],
+            "Missing documents": c["missing"],
+            "Inspection": c["insp"],
+            "Attention": band(c),
+        })
+    return rows
+
+
+def p_board():
+    banner(
+        "Today’s Fuse Board",
+        "Overview of the six seeded demo cases and real applicant submissions."
+    )
+
+    live_apps = list_applications()
+    demo_rows = demo_application_rows()
+
+    demo_pending = len(demo_rows)  # Seeded cases are all still in progress.
+    live_pending = sum(x["status"] not in ("Approved", "Rejected") for x in live_apps)
+    approved = sum(x["status"] == "Approved" for x in live_apps)
+    rejected = sum(x["status"] == "Rejected" for x in live_apps)
+
+    k = st.columns(4)
+    k[0].metric("Total applications", len(demo_rows) + len(live_apps))
+    k[1].metric("Pending review", demo_pending + live_pending)
+    k[2].metric("Approved", approved)
+    k[3].metric("Rejected", rejected)
+    st.caption(f"Includes {len(demo_rows)} preloaded demo cases and {len(live_apps)} real applicant submissions. Approved/rejected counts apply to real submissions only.")
+
+    st.subheader("Demo application records")
+    st.caption("These six preloaded records power the demonstration pages. They are sample data, not public applicant submissions.")
+    q = st.text_input(
+        "Search demo records by reference or building",
+        key="board_demo_search"
+    ).lower()
+    filtered_demo = [
+        row for row in demo_rows
+        if q in (row["Reference"] + " " + row["Building"]).lower()
+    ]
+    if filtered_demo:
+        st.dataframe(filtered_demo, hide_index=True, use_container_width=True)
+    else:
+        st.info("No matching demo records found.")
+
+    st.subheader("Real applicant submissions")
+    if not live_apps:
+        st.info("No real applicant submissions have been received yet. Applicants can register and submit through the Applicant Portal.")
+    else:
+        st.dataframe(
+            [
+                {
+                    "Reference": x["app_no"],
+                    "Applicant": x["applicant_name"],
+                    "Building": x["building_name"],
+                    "Type": x["building_type"],
+                    "Status": x["status"],
+                    "Submitted": x["submitted_at"][:10]
+                }
+                for x in live_apps
+            ],
+            hide_index=True,
+            use_container_width=True
+        )
 
 def p_review():
     banner("Application Review", "Risk drivers, workflow gates and officer actions for one case.")
@@ -625,14 +803,37 @@ def p_applicant(user):
 
 
 def p_staff_applications():
-    banner("NOC Application Desk", "Review applicant submissions and record the next workflow status.")
+    banner("NOC Application Desk", "View the six demonstration cases and review real applicant submissions.")
+
+    st.subheader("Preloaded demo applications")
+    st.caption("These six sample cases are available for the project demonstration. Open Application Review to inspect their risk factors and workflow gates.")
+    demo_rows = demo_application_rows()
+    st.dataframe(demo_rows, hide_index=True, use_container_width=True)
+
+    demo_choice = st.selectbox(
+        "Choose a demo case to inspect",
+        [c["id"] for c in CASES],
+        format_func=lambda cid: f"{cid} · {case_by_id(cid)['name']}",
+        key="desk_demo_case"
+    )
+    selected_demo = case_by_id(demo_choice)
+    a, b, ccol = st.columns(3)
+    a.metric("Attention score", f"{score(selected_demo)}/100")
+    b.metric("Days to deadline", selected_demo["days"])
+    ccol.metric("Missing documents", selected_demo["missing"])
+    st.write(f"**Inspection:** {selected_demo['insp']}  ·  **Zone:** {selected_demo['zone']}  ·  **Priority:** {band(selected_demo)}")
+    st.info("For the full demo workflow, use **Application Review** in the sidebar. Demo records are read-only examples and are kept separate from real applicant submissions.")
+
+    st.divider()
+    st.subheader("Real applicant submissions")
     apps = list_applications()
     if not apps:
-        st.info("No applicant submissions have arrived yet.")
+        st.info("No real applicant submissions have arrived yet. When an applicant registers and submits the form, the application will appear here for an officer to update.")
         return
+
     st.dataframe([{"Reference":x["app_no"], "Applicant":x["applicant_name"], "Building":x["building_name"], "Type":x["building_type"], "Status":x["status"], "Submitted":x["submitted_at"][:10]} for x in apps], hide_index=True, use_container_width=True)
     choices = {f"{x['app_no']} · {x['building_name']}": x for x in apps}
-    selected = choices[st.selectbox("Select an application to review", list(choices))]
+    selected = choices[st.selectbox("Select a real application to review", list(choices), key="desk_live_choice")]
     st.subheader(selected["app_no"] + " · " + selected["building_name"])
     left, right = st.columns(2)
     left.write("**Applicant:** " + selected["applicant_name"])
@@ -645,8 +846,9 @@ def p_staff_applications():
     right.write("**Description:** " + (selected["description"] or "—"))
     if selected["document_path"] and Path(selected["document_path"]).exists():
         st.download_button("Download applicant document", Path(selected["document_path"]).read_bytes(), file_name=selected["document_name"])
+    statuses = ["Submitted", "Under Scrutiny", "Documents Required", "Inspection Scheduled", "Inspection Completed", "Recommended for Approval", "Approved", "Rejected"]
     with st.form("review_" + str(selected["id"])):
-        status = st.selectbox("Update application status", ["Submitted", "Under Scrutiny", "Documents Required", "Inspection Scheduled", "Inspection Completed", "Recommended for Approval", "Approved", "Rejected"], index=["Submitted", "Under Scrutiny", "Documents Required", "Inspection Scheduled", "Inspection Completed", "Recommended for Approval", "Approved", "Rejected"].index(selected["status"]) if selected["status"] in ["Submitted", "Under Scrutiny", "Documents Required", "Inspection Scheduled", "Inspection Completed", "Recommended for Approval", "Approved", "Rejected"] else 0)
+        status = st.selectbox("Update application status", statuses, index=statuses.index(selected["status"]) if selected["status"] in statuses else 0)
         note = st.text_area("Officer remarks / action required", value=selected["officer_note"])
         save = st.form_submit_button("Save review update", type="primary")
     if save:
@@ -654,7 +856,6 @@ def p_staff_applications():
         log(st.session_state.current_user["name"], "human", f"Application {selected['app_no']} status updated to {status}")
         st.success("Application updated.")
         st.rerun()
-
 
 def p_admin_users():
     banner("User Management", "Manage staff access. Public registration is restricted to Applicant accounts.")
@@ -757,16 +958,35 @@ else:
         if user["role"] == "Admin": p_admin_users()
         else: st.error("Admin access required.")
     elif nav == "Admin Overview":
-        banner("Admin Overview", "System-wide application and account overview.")
-        apps = list_applications()
+        banner("Admin Overview", "System-wide view of seeded demo cases, live submissions and registered accounts.")
+        live_apps = list_applications()
+        demo_rows = demo_application_rows()
         with db() as con:
             account_count = con.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Submitted applications", len(apps))
-        c2.metric("Pending review", sum(x["status"] not in ("Approved", "Rejected") for x in apps))
+        live_pending = sum(x["status"] not in ("Approved", "Rejected") for x in live_apps)
+        live_approved = sum(x["status"] == "Approved" for x in live_apps)
+        live_rejected = sum(x["status"] == "Rejected" for x in live_apps)
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Total applications", len(demo_rows) + len(live_apps))
+        c2.metric("Pending review", len(demo_rows) + live_pending)
         c3.metric("Registered accounts", account_count)
-        if apps: st.dataframe([{"Reference":x["app_no"], "Applicant":x["applicant_name"], "Building":x["building_name"], "Status":x["status"]} for x in apps], hide_index=True)
-        st.info("Use User Management to create officer accounts and NOC Application Desk to review submissions.")
+        c4.metric("Real submissions", len(live_apps))
+
+        st.subheader("Six preloaded demo applications")
+        st.caption("These synthetic records are shared across the Fuse Board, Application Review, Inspection Planner and analytics pages.")
+        st.dataframe(demo_rows, hide_index=True, use_container_width=True)
+
+        st.subheader("Real applicant submissions")
+        r1, r2, r3 = st.columns(3)
+        r1.metric("Pending", live_pending)
+        r2.metric("Approved", live_approved)
+        r3.metric("Rejected", live_rejected)
+        if live_apps:
+            st.dataframe([{"Reference":x["app_no"], "Applicant":x["applicant_name"], "Building":x["building_name"], "Status":x["status"]} for x in live_apps], hide_index=True, use_container_width=True)
+        else:
+            st.info("No real applicant submissions yet. This does not affect the six preloaded demo applications above.")
+        st.info("Use User Management to create officer accounts and NOC Application Desk to review real submissions.")
     else:
         page_map = {"🔥 Fuse Board": p_board, "📋 Application Review": p_review, "📄 Document Check": p_docs,
                     "🧭 Inspection Planner": p_insp, "📊 Bottleneck Analytics": p_analytics,
